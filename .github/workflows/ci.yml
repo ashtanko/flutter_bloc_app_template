@@ -19,7 +19,7 @@ defaults:
 jobs:
   test-app:
     name: App
-    runs-on: ubuntu-latest
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 45
 
     steps:
@@ -51,7 +51,8 @@ jobs:
         run: flutter test --coverage
 
       - name: Install lcov
-        run: sudo apt-get install -y lcov
+        # The self-hosted runner's image has it already (.github/runner/Dockerfile).
+        run: command -v lcov >/dev/null || sudo apt-get install -y lcov
 
       - name: Upload test results
         if: always()
@@ -95,6 +96,7 @@ jobs:
 
   integration-tests:
     name: Flutter Integration Tests
+    # Stays on GitHub's runners: the Android emulator needs KVM and sudo (.github/runner/README.md).
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
