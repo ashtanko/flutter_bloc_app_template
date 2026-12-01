@@ -1,0 +1,36 @@
+# The GitHub Actions runner on the owner's PC (README.md). Start it with `bash scripts/ci-runner.sh up`
+# (or `make ci-runner-up`) from the repository root, which registers it on the first start.
+name: flutter_bloc_app_template-ci
+
+services:
+  runner:
+    build:
+      context: .
+    image: flutter_bloc_app_template-ci-runner:2.338.2
+    restart: unless-stopped
+    environment:
+      RUNNER_URL: https://github.com/ashtanko/flutter_bloc_app_template
+      RUNNER_NAME: ${RUNNER_NAME:-flutter_bloc_app_template-pc}
+      # Workflows pick this label through the CI_RUNNER repository variable.
+      RUNNER_LABELS: flutter_bloc_app_template-local
+      # Only for the first start; a registration token expires after an hour.
+      RUNNER_TOKEN: ${RUNNER_TOKEN:-}
+    volumes:
+      - state:/runner-state
+      - work:/home/runner/_work
+      - pub-cache:/home/runner/.pub-cache
+      - cache:/home/runner/.cache
+    # No host directory, no Docker socket, no privilege: a job cannot reach the owner's files.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cpus: 16
+    mem_limit: 48g
+    pids_limit: 8192
+
+volumes:
+  state:
+  work:
+  pub-cache:
+  cache:
